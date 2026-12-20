@@ -38,6 +38,7 @@ class TTSRequest(BaseModel):
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     service: str
+    stt_provider: str
     whisper_model: str
     whisper_loaded: bool
     supported_voices: list[str]

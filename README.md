@@ -124,28 +124,31 @@ Open `http://localhost:3000` in your browser.
 
 ---
 
-## Free Cloud Deployment Guide (HF Spaces + Render + Vercel)
+## Free Cloud Deployment Guide (Render + Groq + Vercel)
 
-### Step 1: Deploy Free AI Model (`ai-service/`) on Hugging Face Spaces (Gradio SDK — Free)
-Because Hugging Face Spaces requires a paid PRO plan for the Docker SDK, `ai-service/` includes `space_app.py`, which mounts Gradio onto the existing FastAPI app so you can run it on the **free Gradio SDK** while keeping `/health`, `/api/stt`, and `/api/tts` live for Spring Boot.
+> **Why Groq + Render Free?** Hugging Face Spaces restricts compute SDKs on unpaid accounts, and Render's Free tier has a 512 MB RAM cap (too small for local `faster-whisper` `small`). Setting `GROQ_API_KEY` on `ai-service/` skips loading `faster-whisper` into RAM (~60 MB footprint) and routes STT to Groq's free `whisper-large-v3` API while keeping `edge-tts` neural TTS inside `ai-service/`. Locally via Docker Compose, `faster-whisper` (`small`, CPU `int8`) still runs offline with zero API keys.
 
-You do **not** need to upload model weights manually — `faster-whisper` (`small`, `int8`) downloads automatically from Hugging Face Hub on startup, and `edge-tts` works out of the box.
+### Step 1: Get a Free Groq API Key
+1. Sign in at [console.groq.com](https://console.groq.com) (no credit card required).
+2. Create an API key under **API Keys**.
 
-1. Go to [huggingface.co/spaces](https://huggingface.co/spaces) and click **Create new Space**.
-2. Set:
-   - **Space name**: e.g. `bani-studio-ai`
-   - **Space SDK**: **Gradio** (Blank)
-   - **Space hardware**: **CPU basic · 2 vCPU · 16 GB RAM (Free)** or **ZeroGPU (Free)** (`space_app.py` includes `@spaces.GPU` support with safe fallback when `spaces` is not installed)
-3. Upload or push the contents of `ai-service/` into that Space repository:
-   - `README.md` (`sdk: gradio`, `sdk_version: 5.20.0`, `app_file: space_app.py`)
-   - `space_app.py`
-   - `requirements.txt`
-   - `packages.txt` (`ffmpeg`, `libsndfile1`)
-   - `app/` directory
-4. Wait 3–5 minutes for the Space to install dependencies and load Whisper `small`.
-5. Once status is **Running**, click **⋮ -> Embed this Space -> Direct URL** (format: `https://<your-hf-username>-bani-studio-ai.hf.space`) and verify `https://<your-hf-username>-bani-studio-ai.hf.space/health`.
+### Step 2: Deploy `ai-service/` on Render (Free Tier)
+1. Go to [dashboard.render.com](https://dashboard.render.com) -> **New +** -> **Web Service**.
+2. Connect your GitHub repo `Md-NahidHassan/bn-en-voice-assistant`.
+3. Configure:
+   - **Name**: `bani-studio-ai`
+   - **Root Directory**: `ai-service`
+   - **Language / Runtime**: **Docker**
+   - **Instance Type**: **Free**
+4. Add **Environment Variables**:
+   - `GROQ_API_KEY` = `gsk_...` (your Groq key)
+   - `GROQ_WHISPER_MODEL` = `whisper-large-v3`
+   - `PRELOAD_WHISPER_MODEL` = `false`
+5. Deploy and verify `https://bani-studio-ai.onrender.com/health` returns `"stt_provider": "groq"`.
 
-### Step 2: Deploy `backend/` on Render (Free Tier)
+*(Optional alternative: if you have a paid Hugging Face PRO plan or 2 GB+ Docker host, omit `GROQ_API_KEY` to run `faster-whisper` `small` locally inside `ai-service/`.)*
+
+### Step 3: Deploy `backend/` on Render (Free Tier)
 1. Go to [dashboard.render.com](https://dashboard.render.com) -> **New +** -> **Web Service**.
 2. Connect your GitHub repo `Md-NahidHassan/bn-en-voice-assistant`.
 3. Configure:
@@ -154,14 +157,14 @@ You do **not** need to upload model weights manually — `faster-whisper` (`smal
    - **Language / Runtime**: **Docker**
    - **Instance Type**: **Free**
 4. Add **Environment Variables**:
-   - `AI_SERVICE_URL` = `https://<your-hf-username>-bani-studio-ai.hf.space` (no trailing slash)
+   - `AI_SERVICE_URL` = `https://bani-studio-ai.onrender.com` (no trailing slash)
    - `CORS_ALLOWED_ORIGINS` = `https://your-app.vercel.app` (or `*` while testing)
    - `AI_SERVICE_CONNECT_TIMEOUT_MS` = `15000`
    - `AI_SERVICE_READ_TIMEOUT_MS` = `120000`
 5. Click **Deploy Web Service**. Render injects `PORT` automatically and `application.yml` binds to `${PORT:8080}`.
-6. Test `https://bani-studio-backend.onrender.com/api/v1/health`. (Note: Render free tier spins down after 15 minutes of inactivity, so the first request after idle takes ~30–50 seconds to wake up.)
+6. Test `https://bani-studio-backend.onrender.com/api/v1/health`. *(Note: Render free tier spins down after 15 minutes of inactivity, so the first request after idle takes ~30–50 seconds to wake up.)*
 
-### Step 3: Deploy `frontend/` on Vercel (or GitHub Pages)
+### Step 4: Deploy `frontend/` on Vercel (or GitHub Pages)
 1. Update `frontend/config.js` with your Render backend URL:
    ```js
    const BANI_CONFIG = {

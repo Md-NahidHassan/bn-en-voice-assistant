@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.main import app
+from app.services.stt_service import _normalize_language_code
 
 
 settings.preload_whisper_model = False
@@ -29,8 +30,15 @@ def test_health_endpoint():
     data = response.json()
     assert data["status"] == "ok"
     assert data["service"] == "ai-service"
-    assert data["whisper_model"] == "small"
+    assert data["stt_provider"] in {"faster-whisper", "groq"}
     assert len(data["supported_voices"]) == 4
+
+
+def test_normalize_language_code():
+    assert _normalize_language_code("Bengali", "unknown") == "bn"
+    assert _normalize_language_code("English", "unknown") == "en"
+    assert _normalize_language_code("bn", "unknown") == "bn"
+    assert _normalize_language_code(None, "auto") == "auto"
 
 
 def test_stt_endpoint_validates_language():

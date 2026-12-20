@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 
 from app.config import ALLOWED_LANGUAGES, VOICES, settings
 from app.schemas import HealthResponse, STTResponse, TTSRequest
-from app.services.stt_service import stt_service
+from app.services.stt_service import STTUpstreamError, stt_service
 from app.services.tts_service import TTSGenerationError, generate_tts_stream
 
 logging.basicConfig(
@@ -20,11 +20,13 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if settings.preload_whisper_model:
+    if settings.preload_whisper_model and not settings.groq_api_key:
         try:
             await asyncio.to_thread(stt_service.load_model)
         except Exception:
             logger.exception("Whisper model preload failed; will retry lazily on first STT request.")
+    elif settings.groq_api_key:
+        logger.info("GROQ_API_KEY detected; using Groq Whisper model=%s", settings.groq_whisper_model)
     yield
 
 
@@ -46,10 +48,13 @@ app.add_middleware(
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check() -> HealthResponse:
+    provider = "groq" if stt_service.using_groq else "faster-whisper"
+    model_name = settings.groq_whisper_model if stt_service.using_groq else settings.whisper_model_size
     return HealthResponse(
         status="ok",
         service="ai-service",
-        whisper_model=settings.whisper_model_size,
+        stt_provider=provider,
+        whisper_model=model_name,
         whisper_loaded=stt_service.is_loaded,
         supported_voices=list(VOICES.keys()),
     )
@@ -88,6 +93,9 @@ async def speech_to_text(
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except STTUpstreamError as exc:
+        logger.warning("Upstream STT failure: %s", exc)
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
     except Exception as exc:
         logger.exception("Speech-to-text transcription failed")
         raise HTTPException(
