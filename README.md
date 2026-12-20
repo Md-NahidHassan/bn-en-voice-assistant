@@ -135,7 +135,7 @@ You do **not** need to upload model weights manually — `faster-whisper` (`smal
 2. Set:
    - **Space name**: e.g. `bani-studio-ai`
    - **Space SDK**: **Gradio** (Blank)
-   - **Space hardware**: **CPU basic · 2 vCPU · 16 GB RAM (Free)** *(if CPU Basic is restricted on a new free account, check available free Gradio compute or run `ai-service/` on Render/Koyeb/Docker locally)*
+   - **Space hardware**: **CPU basic · 2 vCPU · 16 GB RAM (Free)** or **ZeroGPU (Free)** (`space_app.py` includes `@spaces.GPU` support with safe fallback when `spaces` is not installed)
 3. Upload or push the contents of `ai-service/` into that Space repository:
    - `README.md` (`sdk: gradio`, `sdk_version: 5.20.0`, `app_file: space_app.py`)
    - `space_app.py`
