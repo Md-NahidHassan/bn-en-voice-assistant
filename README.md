@@ -126,17 +126,24 @@ Open `http://localhost:3000` in your browser.
 
 ## Free Cloud Deployment Guide (HF Spaces + Render + Vercel)
 
-### Step 1: Deploy Free AI Model (`ai-service/`) on Hugging Face Spaces
-You do **not** need to pay for GPU or upload model weights manually — `faster-whisper` (`small`, `int8`) downloads automatically from Hugging Face Hub on startup, and `edge-tts` works out of the box.
+### Step 1: Deploy Free AI Model (`ai-service/`) on Hugging Face Spaces (Gradio SDK — Free)
+Because Hugging Face Spaces requires a paid PRO plan for the Docker SDK, `ai-service/` includes `space_app.py`, which mounts Gradio onto the existing FastAPI app so you can run it on the **free Gradio SDK** while keeping `/health`, `/api/stt`, and `/api/tts` live for Spring Boot.
+
+You do **not** need to upload model weights manually — `faster-whisper` (`small`, `int8`) downloads automatically from Hugging Face Hub on startup, and `edge-tts` works out of the box.
 
 1. Go to [huggingface.co/spaces](https://huggingface.co/spaces) and click **Create new Space**.
 2. Set:
    - **Space name**: e.g. `bani-studio-ai`
-   - **Space SDK**: **Docker** (choose **Blank** template)
-   - **Space hardware**: **CPU basic · 2 vCPU · 16 GB RAM (Free)**
-3. Upload or push the contents of `ai-service/` into that Space repository (`README.md`, `Dockerfile`, `requirements.txt`, `app/`). Note: `ai-service/README.md` already includes the required `sdk: docker` and `app_port: 7860` metadata header.
-4. Wait 3–5 minutes for the Docker build and Whisper `small` download.
-5. Once status is **Running**, copy your direct Space URL from **Embed this Space -> Direct URL** (format: `https://<your-hf-username>-bani-studio-ai.hf.space`) and verify `https://<your-hf-username>-bani-studio-ai.hf.space/health`.
+   - **Space SDK**: **Gradio** (Blank)
+   - **Space hardware**: **CPU basic · 2 vCPU · 16 GB RAM (Free)** *(if CPU Basic is restricted on a new free account, check available free Gradio compute or run `ai-service/` on Render/Koyeb/Docker locally)*
+3. Upload or push the contents of `ai-service/` into that Space repository:
+   - `README.md` (`sdk: gradio`, `sdk_version: 5.20.0`, `app_file: space_app.py`)
+   - `space_app.py`
+   - `requirements.txt`
+   - `packages.txt` (`ffmpeg`, `libsndfile1`)
+   - `app/` directory
+4. Wait 3–5 minutes for the Space to install dependencies and load Whisper `small`.
+5. Once status is **Running**, click **⋮ -> Embed this Space -> Direct URL** (format: `https://<your-hf-username>-bani-studio-ai.hf.space`) and verify `https://<your-hf-username>-bani-studio-ai.hf.space/health`.
 
 ### Step 2: Deploy `backend/` on Render (Free Tier)
 1. Go to [dashboard.render.com](https://dashboard.render.com) -> **New +** -> **Web Service**.
