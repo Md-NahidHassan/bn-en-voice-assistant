@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Java / Maven
+target/
+*.jar
+*.class
+.idea/
+*.iml
+
+# Environment & OS
+.env
+.DS_Store
+Thumbs.db
