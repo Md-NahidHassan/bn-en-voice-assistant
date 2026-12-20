@@ -1,0 +1,44 @@
+services:
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: bani-ai-service
+    ports:
+      - "7860:7860"
+    environment:
+      - WHISPER_MODEL_SIZE=small
+      - WHISPER_DEVICE=cpu
+      - WHISPER_COMPUTE_TYPE=int8
+      - PRELOAD_WHISPER_MODEL=true
+      - MAX_AUDIO_SIZE_MB=25
+      - MAX_TTS_TEXT_LENGTH=5000
+    volumes:
+      - whisper_cache:/app/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bani-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - AI_SERVICE_URL=http://ai-service:7860
+      - AI_SERVICE_CONNECT_TIMEOUT_MS=10000
+      - AI_SERVICE_READ_TIMEOUT_MS=120000
+      - CORS_ALLOWED_ORIGINS=*
+    depends_on:
+      - ai-service
+    restart: unless-stopped
+
+volumes:
+  whisper_cache:
