@@ -61,7 +61,7 @@ class Settings:
     whisper_compute_type: str = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
     preload_whisper_model: bool = _env_bool("PRELOAD_WHISPER_MODEL", True)
     groq_api_key: str = os.getenv("GROQ_API_KEY", "").strip()
-    groq_whisper_model: str = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3")
+    groq_whisper_model: str = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo")
     groq_api_base_url: str = os.getenv("GROQ_API_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
     max_audio_size_mb: int = _env_int("MAX_AUDIO_SIZE_MB", 25)
     max_tts_text_length: int = _env_int("MAX_TTS_TEXT_LENGTH", 5000)

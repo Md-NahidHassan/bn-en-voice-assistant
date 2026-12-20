@@ -126,7 +126,7 @@ Open `http://localhost:3000` in your browser.
 
 ## Free Cloud Deployment Guide (Render + Groq + Vercel)
 
-> **Why Groq + Render Free?** Hugging Face Spaces restricts compute SDKs on unpaid accounts, and Render's Free tier has a 512 MB RAM cap (too small for local `faster-whisper` `small`). Setting `GROQ_API_KEY` on `ai-service/` skips loading `faster-whisper` into RAM (~60 MB footprint) and routes STT to Groq's free `whisper-large-v3` API while keeping `edge-tts` neural TTS inside `ai-service/`. Locally via Docker Compose, `faster-whisper` (`small`, CPU `int8`) still runs offline with zero API keys.
+> **Why Groq + Render Free?** Hugging Face Spaces restricts compute SDKs on unpaid accounts, and Render's Free tier has a 512 MB RAM cap (too small for local `faster-whisper` `small`). Setting `GROQ_API_KEY` on `ai-service/` skips loading `faster-whisper` into RAM (~60 MB footprint) and routes STT to Groq's free `whisper-large-v3-turbo` API while keeping `edge-tts` neural TTS inside `ai-service/`. Locally via Docker Compose, `faster-whisper` (`small`, CPU `int8`) still runs offline with zero API keys.
 
 ### Step 1: Get a Free Groq API Key
 1. Sign in at [console.groq.com](https://console.groq.com) (no credit card required).
@@ -142,7 +142,7 @@ Open `http://localhost:3000` in your browser.
    - **Instance Type**: **Free**
 4. Add **Environment Variables**:
    - `GROQ_API_KEY` = `gsk_...` (your Groq key)
-   - `GROQ_WHISPER_MODEL` = `whisper-large-v3`
+   - `GROQ_WHISPER_MODEL` = `whisper-large-v3-turbo`
    - `PRELOAD_WHISPER_MODEL` = `false`
 5. Deploy and verify `https://bani-studio-ai.onrender.com/health` returns `"stt_provider": "groq"`.
 

@@ -41,6 +41,21 @@ def test_normalize_language_code():
     assert _normalize_language_code(None, "auto") == "auto"
 
 
+def test_groq_default_model_and_fallback_selection():
+    from app.services.stt_service import stt_service
+
+    original_key = settings.groq_api_key
+    try:
+        settings.groq_api_key = ""
+        assert stt_service.using_groq is False
+
+        settings.groq_api_key = "gsk_test_key"
+        assert stt_service.using_groq is True
+        assert settings.groq_whisper_model == "whisper-large-v3-turbo"
+    finally:
+        settings.groq_api_key = original_key
+
+
 def test_stt_endpoint_validates_language():
     with TestClient(app) as client:
         response = client.post(
