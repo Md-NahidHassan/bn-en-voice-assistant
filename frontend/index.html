@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bani Studio — Bangla &amp; English Speech Utility</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="header-inner">
+          <div class="brand">
+            <svg
+              class="brand-mark"
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="6" width="2.2" height="8" rx="1.1" fill="currentColor" />
+              <rect x="8.9" y="2.5" width="2.2" height="15" rx="1.1" fill="currentColor" />
+              <rect x="15.3" y="5" width="2.2" height="10" rx="1.1" fill="currentColor" />
+            </svg>
+            <span class="brand-name">Bani Studio</span>
+          </div>
+
+          <nav class="tab-switcher" role="tablist" aria-label="Workspace mode">
+            <button
+              id="tab-stt"
+              class="tab-btn is-active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-stt"
+            >
+              Speech to Text
+            </button>
+            <button
+              id="tab-tts"
+              class="tab-btn"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-tts"
+            >
+              Text to Speech
+            </button>
+          </nav>
+
+          <button
+            id="health-indicator"
+            class="health-pill"
+            type="button"
+            title="Check backend and AI service status"
+          >
+            <span class="health-dot" aria-hidden="true"></span>
+            <span id="health-label">Checking</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- Speech to Text Panel -->
+        <section
+          id="panel-stt"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tab-stt"
+        >
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h1 class="card-title">Speech to Text</h1>
+                <p class="card-subtitle">
+                  Transcribe Bangla, English, or mixed audio from a recording or file.
+                </p>
+              </div>
+              <div class="lang-pills" role="group" aria-label="Recognition language">
+                <button
+                  type="button"
+                  class="pill-btn is-active"
+                  data-lang="auto"
+                  aria-pressed="true"
+                >
+                  Auto
+                </button>
+                <button
+                  type="button"
+                  class="pill-btn"
+                  data-lang="bn"
+                  aria-pressed="false"
+                >
+                  বাংলা
+                </button>
+                <button
+                  type="button"
+                  class="pill-btn"
+                  data-lang="en"
+                  aria-pressed="false"
+                >
+                  English
+                </button>
+              </div>
+            </div>
+
+            <div class="stt-input-grid">
+              <div
+                id="drop-zone"
+                class="drop-zone"
+                tabindex="0"
+                role="button"
+                aria-label="Upload audio file by dropping or clicking"
+              >
+                <input
+                  id="audio-file-input"
+                  type="file"
+                  accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg,.flac"
+                  hidden
+                />
+                <svg
+                  class="drop-icon"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <p class="drop-primary">Drop an audio file here, or <span class="link-text">browse</span></p>
+                <p class="drop-hint">MP3, WAV, M4A, WebM, OGG up to 25 MB</p>
+              </div>
+
+              <div class="record-box">
+                <button id="record-btn" class="btn btn-secondary record-btn" type="button">
+                  <span class="rec-dot" aria-hidden="true"></span>
+                  <span id="record-btn-label">Record Microphone</span>
+                </button>
+                <div class="record-meta">
+                  <span id="record-timer" class="mono-text">00:00</span>
+                  <span id="record-status" class="muted-text">Ready</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="staged-audio-bar" class="staged-bar" hidden>
+              <div class="staged-info">
+                <span id="staged-filename" class="staged-name">recording.webm</span>
+                <span id="staged-filesize" class="staged-size">0 KB</span>
+              </div>
+              <div class="staged-actions">
+                <button id="transcribe-btn" class="btn btn-primary" type="button">
+                  <span class="btn-spinner" hidden aria-hidden="true"></span>
+                  <span id="transcribe-btn-label">Transcribe</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="stt-error" class="inline-error" role="alert" hidden></div>
+          </div>
+
+          <div class="card output-card">
+            <div class="output-header">
+              <div class="output-meta-left">
+                <span class="section-label">Transcript</span>
+                <span id="stt-badges" class="meta-badge" hidden>
+                  <span id="detected-lang-badge"></span>
+                  <span class="badge-sep" aria-hidden="true">&middot;</span>
+                  <span id="latency-badge"></span>
+                </span>
+              </div>
+              <div class="output-meta-right">
+                <span id="stt-counts" class="count-text">0 words &middot; 0 chars</span>
+                <button id="copy-btn" class="btn btn-ghost" type="button" disabled>
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div class="transcript-wrap">
+              <textarea
+                id="transcript-output"
+                class="transcript-box"
+                rows="8"
+                readonly
+                placeholder="Your transcript will appear here..."
+                aria-label="Transcript output"
+              ></textarea>
+              <div id="stt-loading-overlay" class="loading-bar" hidden>
+                <span class="btn-spinner is-dark" aria-hidden="true"></span>
+                <span>Transcribing audio...</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Text to Speech Panel -->
+        <section
+          id="panel-tts"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tab-tts"
+          hidden
+        >
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h1 class="card-title">Text to Speech</h1>
+                <p class="card-subtitle">
+                  Synthesize natural speech from Bangla, English, or mixed script text.
+                </p>
+              </div>
+              <div class="tts-header-meta">
+                <span id="tts-char-count" class="count-text">0 / 5,000</span>
+                <button id="tts-clear-btn" class="btn btn-ghost btn-sm" type="button" hidden>
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="tts-input"
+              class="tts-textarea"
+              rows="7"
+              maxlength="5000"
+              placeholder="Write or paste Bangla, English, or mixed text here..."
+              aria-label="Text to synthesize"
+            ></textarea>
+
+            <div class="tts-controls">
+              <div class="voice-field">
+                <label class="field-label" for="voice-select">Voice</label>
+                <select id="voice-select" class="select-input">
+                  <option value="bn-BD-NabanitaNeural">Bangla · Nabanita (Female)</option>
+                  <option value="bn-BD-PradeepNeural">Bangla · Pradeep (Male)</option>
+                  <option value="en-US-AriaNeural">English · Aria (Female)</option>
+                  <option value="en-US-GuyNeural">English · Guy (Male)</option>
+                </select>
+              </div>
+
+              <button id="generate-tts-btn" class="btn btn-primary" type="button">
+                <span class="btn-spinner" hidden aria-hidden="true"></span>
+                <span id="generate-tts-label">Generate Audio</span>
+              </button>
+            </div>
+
+            <div id="tts-error" class="inline-error" role="alert" hidden></div>
+          </div>
+
+          <div id="tts-player-card" class="card player-card" hidden>
+            <div class="player-header">
+              <span class="section-label">Generated Audio</span>
+              <span id="player-voice-meta" class="meta-badge"></span>
+            </div>
+
+            <div class="audio-player">
+              <button
+                id="play-pause-btn"
+                class="play-btn"
+                type="button"
+                aria-label="Play audio"
+              >
+                <svg
+                  id="icon-play"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M4 2.75a.75.75 0 0 1 1.14-.64l8.25 5.25a.75.75 0 0 1 0 1.28l-8.25 5.25A.75.75 0 0 1 4 13.25V2.75z" />
+                </svg>
+                <svg
+                  id="icon-pause"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  hidden
+                  aria-hidden="true"
+                >
+                  <rect x="3.5" y="2.5" width="3" height="11" rx="0.8" />
+                  <rect x="9.5" y="2.5" width="3" height="11" rx="0.8" />
+                </svg>
+              </button>
+
+              <div class="scrub-wrap">
+                <input
+                  id="audio-seek"
+                  class="seek-slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="0"
+                  step="0.1"
+                  aria-label="Seek audio position"
+                />
+              </div>
+
+              <span id="audio-time" class="mono-text time-display">0:00 / 0:00</span>
+
+              <a
+                id="download-mp3-btn"
+                class="btn btn-secondary btn-sm"
+                download="bani-studio-speech.mp3"
+              >
+                Download MP3
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
