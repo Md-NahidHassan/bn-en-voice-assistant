@@ -6,6 +6,8 @@ import com.banistudio.backend.dto.TtsRequest;
 import com.banistudio.backend.exception.AiServiceException;
 import com.banistudio.backend.exception.InvalidRequestException;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,15 +39,18 @@ public class AiGatewayService {
 
     private final RestClient restClient;
     private final VoiceCatalogService voiceCatalogService;
+    private final ObjectMapper objectMapper;
     private final long maxFileSizeBytes;
 
     public AiGatewayService(
             RestClient aiServiceRestClient,
             VoiceCatalogService voiceCatalogService,
+            ObjectMapper objectMapper,
             @Value("${app.stt.max-file-size-bytes:26214400}") long maxFileSizeBytes
     ) {
         this.restClient = aiServiceRestClient;
         this.voiceCatalogService = voiceCatalogService;
+        this.objectMapper = objectMapper;
         this.maxFileSizeBytes = maxFileSizeBytes;
     }
 
@@ -118,7 +123,7 @@ public class AiGatewayService {
         } catch (RestClientResponseException ex) {
             log.warn("AI service STT returned status {}: {}", ex.getStatusCode(), ex.getResponseBodyAsString());
             throw new AiServiceException(
-                    "AI service STT error: " + ex.getStatusText(),
+                    extractUpstreamError("AI service STT error", ex),
                     HttpStatus.BAD_GATEWAY,
                     ex
             );
@@ -161,7 +166,7 @@ public class AiGatewayService {
         } catch (RestClientResponseException ex) {
             log.warn("AI service TTS returned status {}: {}", ex.getStatusCode(), ex.getResponseBodyAsString());
             throw new AiServiceException(
-                    "AI service TTS error: " + ex.getStatusText(),
+                    extractUpstreamError("AI service TTS error", ex),
                     HttpStatus.BAD_GATEWAY,
                     ex
             );
@@ -214,6 +219,24 @@ public class AiGatewayService {
                     Instant.now()
             );
         }
+    }
+
+    private String extractUpstreamError(String prefix, RestClientResponseException ex) {
+        String body = ex.getResponseBodyAsString();
+        if (body != null && !body.isBlank()) {
+            try {
+                JsonNode root = objectMapper.readTree(body);
+                if (root.hasNonNull("detail")) {
+                    return prefix + ": " + root.get("detail").asText();
+                }
+                if (root.hasNonNull("message")) {
+                    return prefix + ": " + root.get("message").asText();
+                }
+            } catch (Exception ignored) {
+                // Fall back to status text if upstream body is not JSON.
+            }
+        }
+        return prefix + ": " + ex.getStatusText();
     }
 
     private record AiSttResponse(

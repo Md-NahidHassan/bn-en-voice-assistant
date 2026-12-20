@@ -16,7 +16,7 @@ app:
     connect-timeout-ms: ${AI_SERVICE_CONNECT_TIMEOUT_MS:10000}
     read-timeout-ms: ${AI_SERVICE_READ_TIMEOUT_MS:120000}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://bn-en-voice-assistant.vercel.app,http://localhost:*,http://127.0.0.1:*}
   stt:
     max-file-size-bytes: 26214400
 
